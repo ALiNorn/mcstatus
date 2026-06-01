@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MC Server Status Checker | Minecraft服务器状态查询</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4CAF50;
+            --primary-dark: #2E7D32;
+            --secondary: #2196F3;
+            --danger: #f44336;
+            --warning: #FF9800;
+            --dark: #1A1A2E;
+            --dark-card: #16213E;
+            --darker: #0F0F1E;
+            --light: #F5F7FA;
+            --light-card: #FFFFFF;
+            --gray: #8A8A9E;
+            --border: rgba(255,255,255,0.1);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            color: #fff;
+            min-height: 100vh;
+            transition: var(--transition);
+        }
+
+        body.light-theme {
+            background: linear-gradient(135deg, #E3F2FD 0%, #F3E5F5 100%);
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo i {
+            font-size: 2.5rem;
+            color: var(--primary);
+        }
+
+        .logo h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .theme-toggle {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        .light-theme .theme-toggle {
+            background: rgba(0,0,0,0.05);
+            color: #333;
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(30deg);
+            background: rgba(255,255,255,0.2);
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .search-section {
+            background: var(--dark-card);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .light-theme .search-section {
+            background: var(--light-card);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        }
+
+        .search-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-title i {
+            color: var(--primary);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .server-input {
+            flex: 1;
+            padding: 18px 20px;
+            border-radius: 12px;
+            border: 2px solid rgba(255,255,255,0.1);
+            background: rgba(0,0,0,0.3);
+            color: white;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .light-theme .server-input {
+            background: rgba(0,0,0,0.03);
+            border-color: rgba(0,0,0,0.1);
+            color: #333;
+        }
+
+        .server-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+        }
+
+        .btn {
+            padding: 18px 30px;
+            border-radius: 12px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px);
+        }
+
+        .server-examples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .example-tag {
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .light-theme .example-tag {
+            background: rgba(0,0,0,0.05);
+        }
+
+        .example-tag:hover {
+            background: rgba(76, 175, 80, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .result-section {
+            background: var(--dark-card);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .light-theme .result-section {
+            background: var(--light-card);
+        }
+
+        .result-section.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .server-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-online {
+            background: var(--primary);
+        }
+
+        .status-offline {
+            background: var(--danger);
+        }
+
+        .refresh-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            color: white;
+        }
+
+        .light-theme .refresh-btn {
+            background: rgba(0,0,0,0.05);
+            color: #333;
+        }
+
+        .refresh-btn:hover {
+            transform: rotate(180deg);
+            background: rgba(33, 150, 243, 0.2);
+        }
+
+        .status-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .status-card {
+            background: rgba(0,0,0,0.2);
+            border-radius: 15px;
+            padding: 25px;
+            transition: var(--transition);
+        }
+
+        .light-theme .status-card {
+            background: rgba(0,0,0,0.02);
+        }
+
+        .status-card:hover {
+            transform: translateY(-5px);
+            background: rgba(0,0,0,0.3);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            color: var(--gray);
+        }
+
+        .card-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .players-section {
+            margin-top: 20px;
+        }
+
+        .players-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+            padding-right: 5px;
+        }
+
+        .player-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: var(--transition);
+        }
+
+        .player-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .player-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.1);
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        .light-theme .spinner {
+            border: 5px solid rgba(0,0,0,0.1);
+            border-top: 5px solid var(--primary);
+        }
+
+        .error-message {
+            background: rgba(244, 67, 54, 0.1);
+            border-left: 4px solid var(--danger);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .search-section, .result-section {
+                padding: 25px;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .server-examples {
+                justify-content: center;
+            }
+            
+            .status-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-server"></i>
+                <h1>Minecraft 服务器状态</h1>
+            </div>
+            <button class="theme-toggle" id="themeToggle">
+                <i class="fas fa-moon"></i>
+            </button>
+        </header>
+
+        <main class="main-content">
+            <section class="search-section">
+                <h2 class="search-title">
+                    <i class="fas fa-search"></i>
+                    查询 Minecraft 服务器状态
+                </h2>
+                <div class="input-group">
+                    <input 
+                        type="text" 
+                        class="server-input" 
+                        id="serverIp" 
+                        placeholder="输入服务器地址"
+                        value="9666.uno:19405"
+                    >
+                    <button class="btn btn-primary" onclick="checkStatus()" id="checkBtn">
+                        <i class="fas fa-satellite-dish"></i>
+                        查询服务器状态
+                    </button>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>正在查询服务器状态...</p>
+                </div>
+                
+                <p>常用服务器示例：</p>
+                <div class="server-examples">
+                    <div class="example-tag" onclick="document.getElementById('serverIp').value='9666.uno:19405'">生电</div>
+                    <div class="example-tag" onclick="document.getElementById('serverIp').value='82.156.129.216:25565'">创造</div>
+                </div>
+            </section>
+
+            <section class="result-section" id="resultSection">
+                <div class="status-header">
+                    <div class="server-status">
+                        <div class="status-indicator status-offline" id="statusIndicator"></div>
+                        <h2 id="statusText">服务器状态：离线</h2>
+                    </div>
+                    <button class="refresh-btn" onclick="checkStatus()" id="refreshBtn">
+                        <i class="fas fa-redo"></i>
+                    </button>
+                </div>
+
+                <div class="status-content">
+                    <div class="status-card">
+                        <div class="card-header">
+                            <i class="fas fa-code-branch"></i>
+                            <span>服务器版本</span>
+                        </div>
+                        <div class="card-value" id="versionText">未知</div>
+                    </div>
+
+                    <div class="status-card">
+                        <div class="card-header">
+                            <i class="fas fa-users"></i>
+                            <span>在线玩家</span>
+                        </div>
+                        <div class="card-value">
+                            <span id="onlineCount">0</span> / <span id="maxCount">0</span>
+                        </div>
+                        <div class="players-section" id="playersSection" style="display: none;">
+                            <p style="margin-bottom: 10px;">在线玩家列表：</p>
+                            <div class="players-list" id="playersList"></div>
+                        </div>
+                    </div>
+
+                    <div class="status-card">
+                        <div class="card-header">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span>服务器延迟</span>
+                        </div>
+                        <div class="card-value" id="latencyText">0 ms</div>
+                    </div>
+
+                    <div class="status-card">
+                        <div class="card-header">
+                            <i class="fas fa-comment-alt"></i>
+                            <span>服务器描述</span>
+                        </div>
+                        <div class="card-value" id="motdText" style="font-size: 1.2rem;">无描述</div>
+                    </div>
+                </div>
+                
+                <div class="error-message" id="errorMessage" style="display: none;">
+                    <p><i class="fas fa-exclamation-triangle"></i> <strong>错误：</strong> <span id="errorText">无法连接到服务器，请检查地址是否正确或稍后重试</span></p>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>MC Server Status Checker &copy; 2023 | 使用 mcstatus.io API 获取数据</p>
+            <p>注意：部分服务器可能无法查询或显示不完整信息</p>
+        </footer>
+    </div>
+
+    <script>
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = themeToggle.querySelector('i');
+        
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light-theme');
+            themeIcon.className = document.body.classList.contains('light-theme')
+                ? 'fas fa-sun'
+                : 'fas fa-moon';
+            localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'light' : 'dark');
+        });
+        
+        if (localStorage.getItem('theme') === 'light') {
+            document.body.classList.add('light-theme');
+            themeIcon.className = 'fas fa-sun';
+        }
+
+        async function checkStatus() {
+            const serverIp = document.getElementById('serverIp').value.trim();
+            if (!serverIp) {
+                alert('请输入服务器地址');
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').classList.remove('show');
+
+            const checkBtn = document.getElementById('checkBtn');
+            const originalText = checkBtn.innerHTML;
+            checkBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 查询中...';
+            checkBtn.disabled = true;
+
+            try {
+                const response = await fetch(`https://api.mcstatus.io/v2/status/java/${serverIp}`);
+                const data = await response.json();
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('resultSection').classList.add('show');
+                document.getElementById('errorMessage').style.display = 'none';
+
+                if (data.online) {
+                    document.getElementById('statusIndicator').className = 'status-indicator status-online';
+                    document.getElementById('statusText').textContent = '服务器状态：在线';
+                    document.getElementById('statusText').style.color = '#4CAF50';
+
+                    document.getElementById('versionText').textContent = data.version.name_clean || '你猜';
+                    document.getElementById('onlineCount').textContent = data.players.online || 0;
+                    document.getElementById('maxCount').textContent = data.players.max || 0;
+                    document.getElementById('latencyText').textContent =
+                        data.round_trip_latency ? `${Math.round(data.round_trip_latency)} ms` : '你猜';
+                    document.getElementById('motdText').textContent =
+                        data.motd?.clean || '无描述';
+
+                    const playersSection = document.getElementById('playersSection');
+                    const playersList = document.getElementById('playersList');
+                    playersList.innerHTML = '';
+
+                    if (data.players.list && data.players.list.length > 0) {
+                        playersSection.style.display = 'block';
+                        data.players.list.forEach(player => {
+                            const playerItem = document.createElement('div');
+                            playerItem.className = 'player-item';
+
+                            const avatar = document.createElement('img');
+                            avatar.className = 'player-avatar';
+                            avatar.alt = player.name_clean;
+
+                            const playerName = player.name_clean || player.name || '';
+                            avatar.src = `https://littleskin.cn/avatar/player/${playerName}?size=40`;
+                            avatar.onerror = () => {
+                                avatar.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+                            };
+
+                            const name = document.createElement('span');
+                            name.textContent = playerName || '未知生物';
+
+                            playerItem.appendChild(avatar);
+                            playerItem.appendChild(name);
+                            playersList.appendChild(playerItem);
+                        });
+                    } else {
+                        playersSection.style.display = 'none';
+                    }
+                } else {
+                    document.getElementById('statusIndicator').className = 'status-indicator status-offline';
+                    document.getElementById('statusText').textContent = '服务器状态：离线';
+                    document.getElementById('statusText').style.color = '#f44336';
+
+                    document.getElementById('versionText').textContent = '未知';
+                    document.getElementById('onlineCount').textContent = '0';
+                    document.getElementById('maxCount').textContent = '0';
+                    document.getElementById('latencyText').textContent = '0 ms';
+                    document.getElementById('motdText').textContent = '服务器离线';
+                    document.getElementById('playersSection').style.display = 'none';
+                }
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('resultSection').classList.add('show');
+                document.getElementById('errorMessage').style.display = 'block';
+                document.getElementById('errorText').textContent =
+                    `无法连接到服务器: ${error.message}`;
+
+                document.getElementById('statusIndicator').className = 'status-indicator status-offline';
+                document.getElementById('statusText').textContent = '服务器状态：连接失败';
+                document.getElementById('statusText').style.color = '#f44336';
+            } finally {
+                checkBtn.innerHTML = originalText;
+                checkBtn.disabled = false;
+            }
+        }
+
+        document.getElementById('serverIp').addEventListener('keypress', e => {
+            if (e.key === 'Enter') checkStatus();
+        });
+
+        window.addEventListener('load', () => {
+            setTimeout(checkStatus, 500);
+        });
+    </script>
+</body>
+</html>
